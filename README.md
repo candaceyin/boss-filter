@@ -106,3 +106,30 @@ src/scorer.py    规则预筛（外包/驻场/培训/销售/测试/运维/算法
 src/storage.py   seen_jobs.jsonl 去重（job_id + 公司|职位|薪资 指纹）+ CSV/MD 导出
 src/main.py      CLI：--dry-run / --max-jobs / --queries / --score-only
 ```
+
+## 定时任务（夜间抓取 + 上午投递）
+
+Windows 任务计划里有两个任务（包装脚本已放进仓库，日志写到 `data/cron.log`）：
+
+| 任务名 | 时间 | 执行 | 作用 |
+|---|---|---|---|
+| `boss-filter-nightly-scrape` | 每天 23:30 | `cron_scrape.cmd` → `run.cmd --max-jobs 30` | 抓新岗位 + 评分 |
+| `boss-filter-morning-apply` | 每天 09:00 | `cron_apply.cmd` → `run.cmd --apply` | 投递 ≥80 分未投岗位 |
+
+注册命令（换机器时用，cmd 里执行一遍即可）：
+
+```cmd
+schtasks /Create /F /TN "boss-filter-nightly-scrape" /TR "\"%~dp0cron_scrape.cmd\"" /SC DAILY /ST 23:30
+schtasks /Create /F /TN "boss-filter-morning-apply" /TR "\"%~dp0cron_apply.cmd\"" /SC DAILY /ST 09:00
+```
+
+常用管理命令：
+
+```cmd
+schtasks /Query  /TN "boss-filter-morning-apply" /FO LIST
+schtasks /Run    /TN "boss-filter-morning-apply"        :: 立刻测试一次
+schtasks /Change /TN "boss-filter-morning-apply" /ST 08:30
+schtasks /Delete /TN "boss-filter-morning-apply" /F
+```
+
+注意：任务在**已登录的交互会话**里运行（投递时会弹出 Edge 窗口，别关）；电脑关机/睡眠时不会执行。
