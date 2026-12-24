@@ -113,7 +113,7 @@ Windows 任务计划里有两个任务（包装脚本已放进仓库，日志写
 
 | 任务名 | 时间 | 执行 | 作用 |
 |---|---|---|---|
-| `boss-filter-nightly-scrape` | 每天 23:30 | `cron_scrape.cmd` → `run.cmd --max-jobs 30` | 抓新岗位 + 评分 |
+| `boss-filter-nightly-scrape` | 每天 23:30 | `cron_scrape.cmd` → `run.cmd --max-jobs 120` | 抓新岗位 + 评分 |
 | `boss-filter-morning-apply` | 每天 09:00 | `cron_apply.cmd` → `run.cmd --apply` | 投递 ≥80 分未投岗位 |
 
 注册命令（换机器时用，cmd 里执行一遍即可）：
