@@ -29,7 +29,7 @@ from urllib import request as urllib_request, error as urllib_error
 # when the title itself is an algorithm role; "测试" likewise for QA titles.
 HARD_REJECT_TITLE_KEYWORDS = [
     "外包", "驻场", "劳务派遣", "培训机构", "校企合作",
-    "销售", "BD", "商务拓展", "测试开发", "测试工程师", "运维", "SRE", "算法工程师", "算法",
+    "销售", "BD", "商务拓展", "运维", "SRE", "算法工程师", "算法",
 ]
 HARD_REJECT_ANY_FIELD_KEYWORDS = ["外包", "驻场", "劳务派遣", "培训机构", "校企合作"]
 
@@ -75,7 +75,7 @@ def rule_prefilter(job) -> Optional[Dict]:
             return {"rejected": True, "reason": f"degree_master_plus:{kw}"}
 
     # Backend-only: drop pure frontend titles (keep 前后端不限/全栈 for the LLM).
-    if "前后端" not in title:
+    if "前后端" not in title and "游戏" not in title:
         for kw in FRONTEND_TITLE_KEYWORDS:
             if kw in title:
                 return {"rejected": True, "reason": f"frontend_not_target:{kw}"}
@@ -142,7 +142,7 @@ SYSTEM_PROMPT = (
     "你是一个求职筛选助手。输入是一个BOSS直聘职位的结构化信息和候选人简历。"
     "请严格输出 JSON，不要输出任何其他文字。JSON schema:\n"
     "{\n"
-    '  "track": "backend" | "frontend" | "mixed" | "ambiguous" | "non_dev",\n'
+    '  "track": "backend" | "game" | "qa" | "frontend" | "mixed" | "ambiguous" | "non_dev",\n'
     '  "is_internship": true | false,\n'
     '  "match_score": 0-100 的整数,\n'
     '  "resume_pass_rate": 0-100 的整数,\n'
@@ -161,6 +161,10 @@ SYSTEM_PROMPT = (
     "订单状态流转、接口防重、超时重试、延迟队列、熔断降级、Docker、Linux、Git、k6、pprof；2027 届本科，北京工业大学物联网工程。\n"
     "评分标准：纯后端开发岗位（允许实习）与候选人项目/技术栈高度相关 90-100，相关 75-89，"
     "部分相关 55-74（在 matched_points / risk_flags 写明缺什么）；"
+    "游戏开发岗位（track=game：游戏服务端/客户端/引擎/Unity/Unreal 等）也接受：游戏服务端(Go/C++) 与候选人匹配 85-95；"
+    "游戏客户端/引擎偏 C++/C#/Unity 需写清技术栈差异，匹配 65-85；"
+    "测试开发岗位（track=qa：测开/自动化测试/测试平台开发）也接受：需要写代码做测试工具/平台/自动化的 80-92，"
+    "纯手工功能测试/点点点且无代码要求 40-60 并在 risk_flags 说明；"
     "纯前端岗位 30-50 并在 risk_flags 说明「前端岗位，非后端方向」；"
     "全栈/前后端不限/职责混杂(开发+测试+运维) 50-75 并在 risk_flags 说明；"
     "非研发岗位 0-20；要求硕士及以上学历的岗位 0-30 并说明。"
@@ -224,18 +228,19 @@ class LLMScoreClient:
         if not base.isascii():
             print("[!] LLM_BASE_URL 含有非 ASCII 字符，请重新设置。", file=sys.stderr)
             return None
-        return cls(base, key, cfg.get("filter_model", "gpt-4o-mini"), cfg.get("timeout_seconds", 30))
+        model = os.environ.get("LLM_MODEL", "").strip() or cfg.get("filter_model", "gpt-4o-mini")
+        return cls(base, key, model, cfg.get("timeout_seconds", 30))
 
-    def _post_once(self, messages: List[Dict]) -> str:
+    def _post_once(self, messages: List[Dict], use_response_format: bool = True) -> str:
         url = f"{self.base_url}/chat/completions"
-        payload = json.dumps(
-            {
-                "model": self.model,
-                "messages": messages,
-                "temperature": 0.2,
-                "response_format": {"type": "json_object"},
-            }
-        ).encode("utf-8")
+        payload_obj = {
+            "model": self.model,
+            "messages": messages,
+            "temperature": 0.2,
+        }
+        if use_response_format:
+            payload_obj["response_format"] = {"type": "json_object"}
+        payload = json.dumps(payload_obj).encode("utf-8")
         req = urllib_request.Request(
             url,
             data=payload,
@@ -248,8 +253,15 @@ class LLMScoreClient:
             },
             method="POST",
         )
-        with urllib_request.urlopen(req, timeout=self.timeout) as resp:
-            body = json.loads(resp.read().decode("utf-8"))
+        try:
+            with urllib_request.urlopen(req, timeout=self.timeout) as resp:
+                body = json.loads(resp.read().decode("utf-8"))
+        except urllib_error.HTTPError as e:
+            # Some OpenAI-compatible gateways don't support response_format;
+            # retry once without it (our parser tolerates plain/fenced JSON).
+            if use_response_format and e.code in (400, 404, 422):
+                return self._post_once(messages, use_response_format=False)
+            raise
         try:
             return body["choices"][0]["message"]["content"]
         except (KeyError, IndexError):

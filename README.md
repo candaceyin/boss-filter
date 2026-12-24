@@ -38,7 +38,9 @@ $env:LLM_API_KEY  = "sk-..."
 - **全量复评**：`python -m src.rescore_all` 会用当前简历和规则重评 data 里所有历史岗位
   （先用配置的搜索词重搜补齐旧岗位的 securityId/lid 并补抓 JD）。
 - **筛选规则**：北京必须是岗位城市（严格 `city == 北京`）；要求硕士/研究生/博士学历的
-  岗位硬拒；外包/驻场/派遣/培训/销售/测试/运维/算法 等仍硬拒；全栈交 LLM 标 mixed。
+  岗位硬拒；外包/驻场/派遣/培训/销售/运维/算法 等仍硬拒；全栈交 LLM 标 mixed。
+  岗位池包含：后端开发（主）、**游戏开发**（服务端/客户端/引擎）、**测试开发**（测开/自动化），
+  LLM track 会标 `backend`/`game`/`qa`；纯前端岗位（无"游戏"字样）硬拒，游戏标题里的"前端"放行。
 - **浏览器用系统 Edge**（`channel="msedge"`）：Playwright 自带的 Chrome for Testing 会被
   立即识别。可用环境变量 `BOSS_BROWSER_CHANNEL=chrome` 切换成系统 Chrome。
 - 遇到 API 风控码（如 37 环境异常，带 seed/name）会自动打开官方安全验证页重置风控状态
@@ -102,7 +104,7 @@ python -m src.main --score-only
 
 ```
 src/scraper.py   Playwright 持久化上下文、多选择器兜底、风控安全退出
-src/scorer.py    规则预筛（外包/驻场/培训/销售/测试/运维/算法硬拒）+ LLM JSON 评分
+src/scorer.py    规则预筛（外包/驻场/培训/销售/运维/算法硬拒；后端/游戏/测开三赛道）+ LLM JSON 评分
 src/storage.py   seen_jobs.jsonl 去重（job_id + 公司|职位|薪资 指纹）+ CSV/MD 导出
 src/main.py      CLI：--dry-run / --max-jobs / --queries / --score-only
 ```

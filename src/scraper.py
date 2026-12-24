@@ -334,13 +334,18 @@ def run_scrape(
             raise RiskControlDetected("no cookies in profile — please log in once in BOSS")
 
         try:
-            for query in queries:
+            no_more: set = set()
+            # Page-major (round-robin across queries) so every pool — backend,
+            # game, QA — gets a share of the max_jobs quota.
+            for page_no in range(1, page_limit + 1):
                 if len(jobs) >= max_jobs:
                     break
-                print(f"[i] 搜索: {query}", flush=True)
-                for page_no in range(1, page_limit + 1):
+                for query in queries:
                     if len(jobs) >= max_jobs:
                         break
+                    if query in no_more:
+                        continue
+                    print(f"[i] 搜索: {query}（第{page_no}页）", flush=True)
                     try:
                         last_err = None
                         zp = None
@@ -369,10 +374,12 @@ def run_scrape(
                         raise
                     except Exception as e:
                         print(f"[!] 请求失败（{query} 第{page_no}页）: {e}", flush=True)
-                        break
+                        no_more.add(query)
+                        continue
                     job_list = zp.get("jobList") or []
                     if not job_list:
-                        break
+                        no_more.add(query)
+                        continue
                     added = 0
                     for item in job_list:
                         if len(jobs) >= max_jobs:
@@ -400,7 +407,7 @@ def run_scrape(
                             added += 1
                     print(f"    第{page_no}页 新增 {added} 条（累计 {len(jobs)}）", flush=True)
                     if not zp.get("hasMore", True):
-                        break
+                        no_more.add(query)
                     _rand_delay(delay_range)
         except RiskControlDetected:
             save_partial(jobs)

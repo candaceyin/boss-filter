@@ -87,6 +87,18 @@ check("web frontend title rejected", rule_prefilter(j6b) is not None)
 j6c = dict(j1, job_id="1006c", title="后端开发工程师（前后端不限）")
 check("前后端不限 title still passes prefilter", rule_prefilter(j6c) is None)
 
+# --- expanded pool: QA dev and game roles accepted ---
+j7 = dict(j1, job_id="1007", title="测试开发工程师（实习）")
+check("QA dev title passes prefilter", rule_prefilter(j7) is None)
+j7b = dict(j1, job_id="1007b", title="测试工程师-自动化")
+check("QA engineer title passes prefilter", rule_prefilter(j7b) is None)
+j8 = dict(j1, job_id="1008", title="游戏客户端开发实习生")
+check("game client title passes prefilter", rule_prefilter(j8) is None)
+j8b = dict(j1, job_id="1008b", title="游戏前端开发实习生")
+check("game title with 前端 passes prefilter", rule_prefilter(j8b) is None)
+j8c = dict(j1, job_id="1008c", title="游戏服务端开发实习生（Golang）")
+check("game server title passes prefilter", rule_prefilter(j8c) is None)
+
 # --- JSON schema parsing: strict, fenced, and padded replies ---
 strict = json.dumps({"track": "backend", "is_internship": True, "match_score": 92,
                      "is_outsource_suspect": False, "matched_points": ["Go"],
