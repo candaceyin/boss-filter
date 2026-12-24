@@ -6,7 +6,7 @@ search:
     - "Java 后端 实习"
     - "Go 后端 实习"
     - "服务端开发 实习"
-  page_limit: 2
+  page_limit: 4
   max_jobs_per_run: 120
   delay_range: [2.5, 5.0]
   # Detail page fetch (full JD): each job opens a foreground tab and may
