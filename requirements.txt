@@ -1,0 +1,3 @@
+playwright>=1.48.0
+PyYAML>=6.0.2
+patchright>=1.63.0

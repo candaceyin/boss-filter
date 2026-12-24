@@ -1,0 +1,47 @@
+search:
+  city_code: "101010100"
+  queries:
+    - "后端开发 实习"
+    - "Golang 实习"
+    - "Java 后端 实习"
+    - "Go 后端 实习"
+    - "服务端开发 实习"
+  page_limit: 2
+  max_jobs_per_run: 30
+  delay_range: [2.5, 5.0]
+  # Detail page fetch (full JD): each job opens a foreground tab and may
+  # need a retry if anti-bot kicks it to about:blank.
+  fetch_detail: true
+  detail_delay_range: [4.0, 7.0]
+
+filters:
+  city_allow: ["北京"]
+  allow_internship: true
+  blocked_keywords:
+    - "外包"
+    - "驻场"
+    - "劳务派遣"
+    - "培训"
+    - "校企合作"
+    - "销售"
+    - "BD"
+    - "测试"
+    - "运维"
+    - "算法"
+  backend_keywords: ["后端", "服务端", "Golang", "Go", "Java", "Python", "微服务", "MySQL", "Redis"]
+  frontend_keywords: ["前端", "Web前端", "TypeScript", "React", "Vue", "Next.js", "工程化"]
+
+llm:
+  base_url_env: "LLM_BASE_URL"
+  api_key_env: "LLM_API_KEY"
+  filter_model: "deepseek-chat"
+  score_threshold_for_greeting: 80
+  timeout_seconds: 30
+
+# Opt-in auto-apply (--apply). NOT used by normal scrape/score runs.
+apply:
+  min_score: 80            # only apply to jobs scored at or above this
+  daily_limit: 60          # max applications per day (counted from data/applied.jsonl)
+  delay_range: [15.0, 40.0]  # random pause between applications (seconds)
+  send_greeting: true      # after 立即沟通, type the LLM greeting into the chat box too
+  exclude_outsource_suspect: true

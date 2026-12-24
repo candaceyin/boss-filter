@@ -1,0 +1,12 @@
+# local data & browser profiles (cookies, reports, applied history)
+data/
+
+# local secrets
+.env
+
+# personal resume content (use resume_summary.example.md as template)
+resume_summary.md
+
+# python caches
+__pycache__/
+*.pyc
