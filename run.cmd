@@ -1,4 +1,5 @@
 @echo off
+set PYTHONIOENCODING=utf-8
 rem One-click runner (batch): loads .env then runs boss-filter.
 rem Usage:  run.cmd --max-jobs 30
 rem         run.cmd --score-only
