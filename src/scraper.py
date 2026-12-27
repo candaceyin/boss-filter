@@ -373,9 +373,16 @@ def run_scrape(
                     except RiskControlDetected:
                         raise
                     except Exception as e:
-                        print(f"[!] 请求失败（{query} 第{page_no}页）: {e}", flush=True)
-                        no_more.add(query)
-                        continue
+                        # Network/timeout hiccup (e.g. right after resume):
+                        # retry once after a short wait before giving up.
+                        print(f"[!] 请求失败（{query} 第{page_no}页）: {e}，8s 后重试一次…", flush=True)
+                        time.sleep(8)
+                        try:
+                            zp = api_search_jobs(context, query, page_no)
+                        except Exception as e2:
+                            print(f"[!] 重试仍失败（{query}）: {e2}", flush=True)
+                            no_more.add(query)
+                            continue
                     job_list = zp.get("jobList") or []
                     if not job_list:
                         no_more.add(query)
